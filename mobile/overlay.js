@@ -45,6 +45,15 @@
     try { sessionStorage.setItem('small-magic.safe-tried', '1'); } catch {}
     limparCaches().finally(() => location.reload());
   };
+  const nomeGpu = () => {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (!gl) return 'sem WebGL';
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 90);
+    } catch { return '?'; }
+  };
   const mostrarAviso = (motivo) => {
     if (avisoAberto) return;
     avisoAberto = true;
@@ -55,7 +64,7 @@
     c.style.cssText = 'max-width:420px;width:100%;background:#150f29;border:1px solid #f1d9a480;border-radius:14px;padding:18px 16px';
     c.innerHTML = '<b style="color:#f1d9a4;font-size:16px">O jogo não conseguiu desenhar a tela</b>' +
       '<p style="margin:10px 0 6px">O som pode até tocar, mas a imagem não aparece. Isso quase sempre é o WebGL, a parte gráfica do navegador, ou um navegador embutido de outro app.</p>' +
-      '<p style="margin:6px 0 12px;opacity:.85;font-size:13px">Motivo: ' + motivo + '</p>' +
+      '<p style="margin:6px 0 12px;opacity:.85;font-size:13px">Motivo: ' + motivo + '<br>Gráficos: ' + nomeGpu() + '</p>' +
       '<p style="margin:0 0 12px">O que resolve:</p>' +
       '<ol style="margin:0 0 14px 18px;padding:0">' +
       '<li>Abra este link no Chrome (não dentro do app do OpenBot nem de outro app)</li>' +
