@@ -63,16 +63,20 @@
       '<li>Feche apps pesados abertos e tente de novo</li>' +
       '</ol>';
     const b1 = document.createElement('button');
-    b1.textContent = 'tentar modo leve';
+    b1.textContent = 'recarregar o jogo';
     b1.style.cssText = 'width:100%;min-height:48px;margin-bottom:8px;border-radius:10px;border:1px solid #f1d9a4;background:#f1d9a4;color:#150f29;font:600 14px system-ui;letter-spacing:.06em;text-transform:uppercase';
-    b1.addEventListener('click', modoLeve);
+    b1.addEventListener('click', () => location.reload());
+    const b1b = document.createElement('button');
+    b1b.textContent = 'tentar modo leve';
+    b1b.style.cssText = 'width:100%;min-height:48px;margin-bottom:8px;border-radius:10px;border:1px solid #f1d9a480;background:transparent;color:#f1d9a4;font:600 14px system-ui;letter-spacing:.06em;text-transform:uppercase';
+    b1b.addEventListener('click', modoLeve);
     const b2 = document.createElement('button');
     b2.textContent = 'copiar o link';
     b2.style.cssText = 'width:100%;min-height:44px;border-radius:10px;border:1px solid #f1d9a480;background:transparent;color:#f1d9a4;font:13px system-ui;text-transform:uppercase;letter-spacing:.06em';
     b2.addEventListener('click', () => {
       navigator.clipboard?.writeText(location.href).then(() => { b2.textContent = 'link copiado'; }, () => {});
     });
-    c.append(b1, b2);
+    c.append(b1, b1b, b2);
     d.appendChild(c);
     document.body.appendChild(d);
   };
@@ -87,7 +91,25 @@
     const msg = String(ev.reason?.message || ev.reason || '');
     if (pareceGrave(msg)) mostrarAviso(msg.slice(0, 140));
   });
-  document.addEventListener('webglcontextlost', () => mostrarAviso('o navegador perdeu o contexto gráfico'), true);
+  // contexto gráfico perdido: o Android derruba o desenho do jogo quando você troca
+  // de app ou aperta o celular demais. Tenta recarregar sozinho (até 2 vezes); se o
+  // jogo se recuperar sozinho em 2,5s, cancela.
+  let recarregarTimer = null;
+  document.addEventListener('webglcontextlost', () => {
+    let n = 0;
+    try { n = parseInt(sessionStorage.getItem('small-magic.lost') || '0', 10) || 0; } catch {}
+    if (n < 2) {
+      try { sessionStorage.setItem('small-magic.lost', String(n + 1)); } catch {}
+      clearTimeout(recarregarTimer);
+      recarregarTimer = setTimeout(() => location.reload(), 2500);
+    } else {
+      mostrarAviso('o navegador perdeu o contexto gráfico várias vezes');
+    }
+  }, true);
+  document.addEventListener('webglcontextrestored', () => {
+    clearTimeout(recarregarTimer);
+    try { sessionStorage.setItem('small-magic.lost', '0'); } catch {}
+  }, true);
   const erroOriginal = console.error.bind(console);
   console.error = (...a) => {
     const txt = a.map((x) => String(x?.message ?? x)).join(' ');
