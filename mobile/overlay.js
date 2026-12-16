@@ -42,6 +42,40 @@
     try { sessionStorage.setItem('small-magic.lost', '0'); } catch {}
   }, true);
 
+  // Se o jogo não conseguir iniciar ("Could not start"), explica em português numa
+  // linha, sem tapar a tela, com o motivo que o jogo registrou.
+  const motivos = [];
+  const erroOriginal = console.error.bind(console);
+  console.error = (...a) => {
+    try {
+      const t = a.map((x) => String(x?.message ?? x)).join(' ');
+      if (/loading failed/i.test(t)) motivos.push(t);
+    } catch {}
+    erroOriginal(...a);
+  };
+  const explicar = () => {
+    try {
+      const l = document.getElementById('loading');
+      if (!l || !l.classList.contains('failed')) return;
+      let p = document.getElementById('sm-explica');
+      if (!p) {
+        p = document.createElement('div');
+        p.id = 'sm-explica';
+        p.style.cssText = 'position:relative;z-index:7;margin:10px auto 0;max-width:34em;padding:0 16px;color:#f1d9a4;font:13px/1.5 system-ui,sans-serif;opacity:.9;text-align:center';
+        l.insertAdjacentElement('afterend', p);
+      }
+      const r = motivos.join(' ').replace(/^loading failed:\s*/i, '').slice(0, 160);
+      const detalhe = r ? ' [' + r + ']' : '';
+      p.textContent = /webgl|context|graphics|gpu|shader/i.test(r)
+        ? 'O gráfico do navegador falhou. Feche outras abas e apps, feche o Chrome por completo e abra de novo (ou reinicie o celular).' + detalhe
+        : /memory|alloc/i.test(r)
+          ? 'Faltou memória. Feche outros apps e recarregue a página.' + detalhe
+          : r ? 'Motivo: ' + r : 'Não deu para iniciar o jogo. Recarregue a página.';
+      if (!r && !p.dataset.tentou) { p.dataset.tentou = '1'; setTimeout(explicar, 800); }
+    } catch {}
+  };
+  new MutationObserver(explicar).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+
   // ---------- tela cheia: o único botão ----------
   const full = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   let dica, tempoDica;
@@ -61,17 +95,32 @@
     if (!req) return; // sem enfeite: se o navegador não permite, o botão nem aparece
     const b = document.createElement('button');
     b.type = 'button';
+    // (durante o jogo, em tela cheia, o botão vira um ✕ quase invisível: não tapa a visão)
     const rotulo = () => {
-      b.textContent = full() ? '✕ sair da tela cheia' : '⛶ tela cheia';
+      if (full()) {
+        b.textContent = '✕';
+        b.style.minHeight = '34px';
+        b.style.padding = '4px 10px';
+        b.style.borderColor = 'transparent';
+        b.style.background = 'transparent';
+        b.style.color = 'rgba(241,217,164,.3)';
+      } else {
+        b.textContent = '⛶ tela cheia';
+        b.style.minHeight = '48px';
+        b.style.padding = '10px 16px';
+        b.style.borderColor = '#f1d9a4cc';
+        b.style.background = '#150f29f2';
+        b.style.color = '#f1d9a4';
+      }
     };
-    rotulo();
     Object.assign(b.style, {
       position: 'fixed', top: 'calc(8px + env(safe-area-inset-top, 0px))', right: 'calc(8px + env(safe-area-inset-right, 0px))', zIndex: 100000,
-      minHeight: '48px', padding: '10px 16px', borderRadius: '10px', border: '1px solid #f1d9a4cc',
-      background: '#150f29f2', color: '#f1d9a4', font: '600 14px system-ui, sans-serif',
+      borderRadius: '10px', border: '1px solid #f1d9a4cc',
+      font: '600 14px system-ui, sans-serif',
       letterSpacing: '.08em', textTransform: 'uppercase', opacity: '1',
       cursor: 'pointer', touchAction: 'manipulation', pointerEvents: 'auto'
     });
+    rotulo();
     b.addEventListener('click', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
       if (full()) {
