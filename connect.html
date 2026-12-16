@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conectar o app OpenBot</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#150f29;color:#f1d9a4;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">
+  <div style="max-width:34em">
+    <h1 style="font-weight:400;font-size:1.5em">Conectar o app OpenBot</h1>
+    <p id="estado" style="opacity:.85">Este link conecta o app ao servidor do William. Ele vale por 2 minutos e por um único uso.</p>
+    <a id="ir" style="display:none;margin-top:18px;padding:16px 24px;border-radius:12px;background:#f1d9a4;color:#150f29;font-weight:700;text-decoration:none;letter-spacing:.05em">Abrir no app OpenBot</a>
+    <p id="ruim" style="display:none;opacity:.8">O link veio incompleto ou expirado. Peça um novo ao OpenBot no chat.</p>
+  </div>
+  <script>
+    const link = decodeURIComponent(location.hash.slice(1));
+    const a = document.getElementById('ir');
+    if (/^openbot:\/\//.test(link)) {
+      a.href = link;
+      a.style.display = 'inline-block';
+      document.getElementById('estado').textContent = 'Toque no botão para abrir o app OpenBot e entrar neste servidor.';
+    } else {
+      document.getElementById('ruim').style.display = 'block';
+      document.getElementById('estado').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
