@@ -26,20 +26,34 @@
     }
   }
 
-  // Contexto gráfico perdido (troca de app, memória): recarrega sozinho, no
-  // máximo 3 vezes seguidas; se o jogo se recuperar em 2,5s, cancela.
-  let recarregar = null;
+  // Contexto gráfico perdido (troca de app, memória): primeiro deixa o próprio
+  // jogo tentar se recuperar sozinho (o Android muitas vezes devolve o desenho).
+  // Recarregar sozinho era o que prendia a tela no "Waking the meadow": só
+  // oferecemos o botão depois de 6s, nunca por conta própria.
+  let espera = null, avisoPerda = null;
+  const aviso = () => {
+    if (avisoPerda) return;
+    avisoPerda = document.createElement('div');
+    avisoPerda.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100001;background:#150f29f2;color:#f1d9a4;font:13px/1.5 system-ui,sans-serif;padding:12px 14px;border-radius:12px;max-width:88vw;text-align:center;box-shadow:0 4px 20px #0008';
+    const txt = document.createElement('div');
+    txt.textContent = 'O celular pausou o desenho do jogo. Se a imagem não voltar, recarregue:';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'recarregar o jogo';
+    b.style.cssText = 'margin-top:10px;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid #f1d9a4;background:#f1d9a4;color:#150f29;font:600 13px system-ui;letter-spacing:.06em;text-transform:uppercase';
+    b.addEventListener('click', () => location.reload());
+    avisoPerda.append(txt, b);
+    document.body.appendChild(avisoPerda);
+    setTimeout(() => { avisoPerda?.remove(); avisoPerda = null; }, 20000);
+  };
   document.addEventListener('webglcontextlost', () => {
-    let n = 0;
-    try { n = parseInt(sessionStorage.getItem('small-magic.lost') || '0', 10) || 0; } catch {}
-    if (n >= 3) return; // deixa o próprio jogo tentar se recuperar
-    try { sessionStorage.setItem('small-magic.lost', String(n + 1)); } catch {}
-    clearTimeout(recarregar);
-    recarregar = setTimeout(() => location.reload(), 2500);
+    clearTimeout(espera);
+    espera = setTimeout(aviso, 6000);
   }, true);
   document.addEventListener('webglcontextrestored', () => {
-    clearTimeout(recarregar);
-    try { sessionStorage.setItem('small-magic.lost', '0'); } catch {}
+    clearTimeout(espera);
+    avisoPerda?.remove();
+    avisoPerda = null;
   }, true);
 
   // Se o jogo não conseguir iniciar ("Could not start"), explica em português numa
